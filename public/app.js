@@ -1,0 +1,115 @@
+// ============ 1. CONSTANTS ============
+
+const CURRENT_PLAYER = "You";
+const BOT_NAME = "Nova"; // temporary: in Phase 3 this comes from the server
+const ROUND_SECONDS = 180;
+const VOTING_SECONDS = 60;
+
+// ============ 2. ELEMENT HANDLES ============
+// id is the handle for the code, class is the handle for the CSS
+
+const timerEl = document.querySelector("#timer");
+const messagesEl = document.querySelector("#messages");
+const composerEl = document.querySelector("#composer");
+const inputEl = document.querySelector("#message-input");
+const sendButtonEl = document.querySelector(".composer-send");
+const overlayEl = document.querySelector("#vote-overlay");
+const voteTimerEl = document.querySelector("#vote-timer");
+const voteResultEl = document.querySelector("#vote-result");
+const voteOptionEls = document.querySelectorAll(".vote-option"); // a list, not one element
+
+// ============ 3. STATE ============
+
+let secondsLeft = ROUND_SECONDS;
+let selectedPlayer = null; // null = has not voted yet
+
+// ============ 4. FUNCTIONS ============
+
+function formatTime(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+}
+
+function revealBot() {
+  voteOptionEls.forEach((option) => (option.disabled = true));
+
+  let outcome;
+  if (selectedPlayer === null) {
+    outcome = "You did not vote.";
+  } else if (selectedPlayer === BOT_NAME) {
+    outcome = "You found it!";
+  } else {
+    outcome = "Wrong guess.";
+  }
+
+  voteResultEl.textContent = "The bot was " + BOT_NAME + ". " + outcome;
+  voteTimerEl.classList.add("hidden");
+}
+
+function startVoting() {
+  let votingSecondsLeft = VOTING_SECONDS;
+
+  overlayEl.classList.remove("hidden");
+  inputEl.disabled = true;
+  sendButtonEl.disabled = true;
+
+  voteTimerEl.textContent = formatTime(votingSecondsLeft); // show it once before the first tick
+
+  const voteIntervalId = setInterval(() => {
+    votingSecondsLeft = votingSecondsLeft - 1;
+    voteTimerEl.textContent = formatTime(votingSecondsLeft);
+
+    if (votingSecondsLeft === 0) {
+      clearInterval(voteIntervalId);
+      revealBot();
+    }
+  }, 1000);
+}
+
+// ============ 5. LISTENERS AND STARTUP ============
+
+composerEl.addEventListener("submit", (event) => {
+  event.preventDefault(); // without this the page reloads
+
+  const text = inputEl.value.trim();
+  if (text === "") {
+    return;
+  }
+
+  const li = document.createElement("li");
+  li.className = "message";
+
+  const authorSpan = document.createElement("span");
+  authorSpan.className = "author";
+  authorSpan.textContent = CURRENT_PLAYER;
+
+  const textSpan = document.createElement("span");
+  textSpan.className = "text";
+  textSpan.textContent = text;
+
+  li.append(authorSpan, textSpan);
+  messagesEl.append(li);
+
+  inputEl.value = "";
+});
+
+voteOptionEls.forEach((button) => {
+  button.addEventListener("click", () => {
+    voteOptionEls.forEach((other) => other.classList.remove("selected"));
+    button.classList.add("selected");
+    selectedPlayer = button.textContent;
+  });
+});
+
+timerEl.textContent = formatTime(secondsLeft);
+
+const intervalId = setInterval(() => {
+  secondsLeft = secondsLeft - 1;
+  timerEl.textContent = formatTime(secondsLeft);
+
+  if (secondsLeft === 0) {
+    clearInterval(intervalId);
+    startVoting();
+  }
+}, 1000);

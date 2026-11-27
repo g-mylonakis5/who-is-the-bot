@@ -1,0 +1,128 @@
+
+
+:root{
+  --space: 16px;
+  --color-text: #1a1a1a;
+  --color-panel: #e8f0f7;
+  --color-chat: #fdfdf5;
+  --font-main: system-ui, sans-serif; /*css variables*/
+  --space-sm: 8px;
+  --color-accent: #2563eb;
+  --color-surface:#fdfdfb;
+}
+
+*{
+  box-sizing: border-box; /*to include padding and border in the element's total width and height*/
+}
+
+
+main{
+  display:flex;
+  gap:var(--space);
+  flex:1;
+  align-items:stretch; /*stretch the height of the children to match the height of the parent*/
+  min-height: 0; /*allow the section to shrink below its content height*/
+}
+
+body{
+  margin:0;
+  font-family: var(--font-main);
+  color: var(--color-text); /*inheritence*/
+  line-height: 1.5;
+  height:100vh;
+  display:flex;
+  flex-direction:column;
+}
+
+header{
+  padding:var(--space);
+  background: var(--color-panel);
+  display: flex;
+  justify-content: space-between; /*space between the two elements without setting width*/
+}
+
+aside{
+  width: 200px; /*fixed width*/
+  background: var(--color-panel);
+  padding:var(--space);
+}
+
+.chat{
+  background: var(--color-chat);
+  flex: 1; /*flexible width*/
+  padding:var(--space);
+  display:flex;
+  flex-direction: column;
+  
+}
+
+
+
+
+.message{
+  margin-bottom: var(--space-sm);
+}
+
+.author{
+  font-weight: 600;
+  color:var(--color-accent);
+  margin-right: var(--space-sm);
+}
+
+.players,.messages,.vote-options{
+  list-style:none;
+  padding:0;
+  margin:0;
+}
+
+.messages{
+  flex:1;
+  overflow-y:auto;
+  min-height:0;
+}
+
+.composer{
+  display:flex;
+  gap:var(--space-sm);
+  
+}
+
+.composer-input,.composer-send{
+  font:inherit;
+}
+
+.composer-input{
+  flex:1;
+
+}
+
+.vote-overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.6);
+  display:flex;
+  justify-content:center;
+  align-items:center;
+
+}
+
+.vote-panel{
+  width: 320px;
+  background: var(--color-surface);
+  border-radius: 8px;
+  padding: var(--space);
+
+}
+
+.vote-option.selected{
+  background:var(--color-accent);
+  color: white;
+}
+
+
+
+
+
+.hidden{
+  display:none;
+}
