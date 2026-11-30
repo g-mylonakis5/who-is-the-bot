@@ -17,7 +17,7 @@ const overlayEl = document.querySelector("#vote-overlay");
 const voteTimerEl = document.querySelector("#vote-timer");
 const voteResultEl = document.querySelector("#vote-result");
 const voteOptionEls = document.querySelectorAll(".vote-option"); // a list, not one element
-
+const topicEl = document.querySelector("#topic");
 // ============ 3. STATE ============
 
 let secondsLeft = ROUND_SECONDS;
@@ -67,6 +67,13 @@ function startVoting() {
   }, 1000);
 }
 
+async function loadTopic(){
+  const response = await fetch("/api/topic"); //await goes with async 
+  const data = await response.json();
+  topicEl.textContent = "Topic: " +data.topic;
+
+}
+
 // ============ 5. LISTENERS AND STARTUP ============
 
 composerEl.addEventListener("submit", (event) => {
@@ -113,3 +120,5 @@ const intervalId = setInterval(() => {
     startVoting();
   }
 }, 1000);
+
+loadTopic();
