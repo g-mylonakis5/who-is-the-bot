@@ -1,5 +1,6 @@
 const express = require("express"); //brings code from elsewhere 
 const path = require("path"); //for file paths
+const pool = require("./db");
 
 const app = express(); //building the server through the express function
 const PORT = 3000;
@@ -21,7 +22,15 @@ app.get("/api/topic",(req,res)=>{
 });
 app.listen(PORT,()=>{
   console.log("Server running on http://localhost:" + PORT);
+  
 });
 
 //serializing is object to text
 //parsing is text to object
+
+async function testDatabase(){
+  const result = await pool.query("SELECT NOW()");
+  console.log("Database time:", result.rows[0].now);
+}
+
+testDatabase();
