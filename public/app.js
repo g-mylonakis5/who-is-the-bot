@@ -18,6 +18,12 @@ const voteTimerEl = document.querySelector("#vote-timer");
 const voteResultEl = document.querySelector("#vote-result");
 const voteOptionEls = document.querySelectorAll(".vote-option"); // a list, not one element
 const topicEl = document.querySelector("#topic");
+const formEl = document.querySelector("#form-overlay");
+const logerrorEl = document.querySelector("#logerror");
+const logButtonEl = document.querySelector("#log-button");
+const signButtonEl = document.querySelector("#sign-button");
+const usernameEl = document.querySelector("#username");
+const passwordEl = document.querySelector("#password");
 // ============ 3. STATE ============
 
 let secondsLeft = ROUND_SECONDS;
@@ -74,6 +80,35 @@ async function loadTopic(){
 
 }
 
+async function checkAuth(){
+  const response = await fetch("/api/me");
+  const logged = await response.json();
+  if(!logged.user){
+    formEl.classList.remove("hidden");
+  }
+
+}
+
+async function login(username,password){
+  
+  const response =await fetch("/api/login",
+    {
+      headers:{
+        
+        'Content-Type':'application/json'
+      },
+      method:"POST",
+      body:JSON.stringify({username:username,password:password})
+    })
+  const output = await response.json();
+  if (response.ok){
+    formEl.classList.add("hidden");
+  }
+  else{
+    logerrorEl.textContent = output.error
+  }
+}
+
 // ============ 5. LISTENERS AND STARTUP ============
 
 composerEl.addEventListener("submit", (event) => {
@@ -101,6 +136,34 @@ composerEl.addEventListener("submit", (event) => {
   inputEl.value = "";
 });
 
+logButtonEl.addEventListener("click",async ()=>{
+  const username =usernameEl.value.trim();
+  const password =passwordEl.value.trim();
+  await login(username,password);
+  
+
+
+})
+
+signButtonEl.addEventListener("click", async()=>{
+  const username = usernameEl.value.trim();
+  const password = passwordEl.value.trim();
+  const response = await fetch("/api/register",{
+    headers:{
+      'Content-Type':'application/json'
+    },
+    method:"POST",
+    body:JSON.stringify({username,password})
+  })
+  const output = await response.json();
+  if(response.ok){
+     await login(username,password);
+  }
+  else{
+    logerrorEl.textContent = output.error
+  }
+})
+
 voteOptionEls.forEach((button) => {
   button.addEventListener("click", () => {
     voteOptionEls.forEach((other) => other.classList.remove("selected"));
@@ -122,3 +185,4 @@ const intervalId = setInterval(() => {
 }, 1000);
 
 loadTopic();
+checkAuth();

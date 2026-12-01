@@ -66,9 +66,31 @@
         <p id="vote-result"></p>
       </section>
     </div>
-    
-  </body>
+    <div class ="form-overlay hidden" id="form-overlay">
+      <h2>Form</h2>
+      <input
+        id= "username"
+        type ="text"
+        class ="login"
+        placeholder="Username"
+        maxlength="15"
+        autocomplete="off"
+        >
+      <input
+        id ="password"
+        type="password"
+        class ="login"
+        placeholder="Password"
+        maxlength="25"
+        autocomplete="off"
+        >
+      <button type="button" id="log-button">Log in</button>
+      <button type="button" id="sign-button">Sign Up</button>
+      <p id="logerror"></p>
+  </div>
   <script src="app.js"></script>
+  </body>
+  
 </html>
 
 <!--div does the same thing, the other buttons say what it does-->
