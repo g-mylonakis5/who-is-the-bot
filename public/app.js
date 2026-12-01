@@ -24,6 +24,7 @@ const logButtonEl = document.querySelector("#log-button");
 const signButtonEl = document.querySelector("#sign-button");
 const usernameEl = document.querySelector("#username");
 const passwordEl = document.querySelector("#password");
+const logOutButtonEl = document.querySelector("#logout-button");
 // ============ 3. STATE ============
 
 let secondsLeft = ROUND_SECONDS;
@@ -83,10 +84,23 @@ async function loadTopic(){
 async function checkAuth(){
   const response = await fetch("/api/me");
   const logged = await response.json();
-  if(!logged.user){
-    formEl.classList.remove("hidden");
+  if(logged.user){
+    showAuth(true);
   }
+  else{
+    showAuth(false);
+  }
+}
 
+function showAuth(isLoggedIn){
+  if(isLoggedIn){
+    formEl.classList.add("hidden");
+    logOutButtonEl.classList.remove("hidden");
+  }
+  else{
+    formEl.classList.remove("hidden");
+    logOutButtonEl.classList.add("hidden");
+  }
 }
 
 async function login(username,password){
@@ -102,7 +116,7 @@ async function login(username,password){
     })
   const output = await response.json();
   if (response.ok){
-    formEl.classList.add("hidden");
+    showAuth(true);
   }
   else{
     logerrorEl.textContent = output.error
@@ -163,6 +177,11 @@ signButtonEl.addEventListener("click", async()=>{
     logerrorEl.textContent = output.error
   }
 })
+
+logOutButtonEl.addEventListener("click", async()=>{
+  await fetch("/api/logout",{method:"POST"});
+  showAuth(false);
+});
 
 voteOptionEls.forEach((button) => {
   button.addEventListener("click", () => {
