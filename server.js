@@ -2,11 +2,34 @@ const express = require("express"); //brings code from elsewhere
 const path = require("path"); //for file paths
 const pool = require("./db");// look for db in files not node modules
 const bcrypt = require("bcrypt");
+const crypto = require("crypto");
+const cookieParser = require("cookie-parser");
 
 const app = express(); //building the server through the express function
 const PORT = 3000;
 app.use(express.static(path.join(__dirname,"public")));//use is for any request
 app.use(express.json()); //turns every request into objects and puts it in req.body
+app.use(cookieParser());
+
+
+
+async function loadUser(req,res,next){
+  req.user = null;
+  const sessionId = req.cookies.session;
+
+  if(sessionId){
+    const result = await pool.query(
+      "SELECT users.id,users.username FROM sessions " + 
+      "JOIN users ON users.id = sessions.user_id " +
+      "WHERE sessions.id = $1 AND sessions.expires_at > NOW()",
+      [sessionId]
+    );
+    req.user = result.rows[0] || null;
+  }
+  next();
+}
+app.use(loadUser);
+
 
 const TOPICS= [//server uses all of it , browser knows one at a time 
   "Is pineapple on pizza acceptable?",
@@ -46,6 +69,39 @@ app.post("/api/register", async(req,res)=>{ //post-> take this and do something
 
   }
 });
+
+app.post("/api/login", async (req,res)=>{
+  const {username,password} = req.body;
+  if(!username ||!password){
+    return res.status(400).json({error:"Username and password are required"});
+  }
+  const result = await pool.query(
+    "SELECT id, username, password_hash FROM users WHERE username = $1",
+    [username]
+  );
+  const user = result.rows[0];
+  if (!user){
+    return res.status(401).json({error:"Invalid username or password"});
+  }
+  const match = await bcrypt.compare(password,user.password_hash);
+  if(!match){
+    return res.status(401).json({error: "Invalid username or password"});
+  }
+
+  const sessionId = crypto.randomBytes(32).toString("hex");//256 bits for security
+  const expiresAt = new Date(Date.now() + 7*24*60*60*1000);
+  await pool.query(
+    "INSERT INTO sessions(id,user_id,expires_at) VALUES ($1,$2,$3)",
+    [sessionId,user.id,expiresAt]
+  );
+  res.cookie("session",sessionId,{
+    httpOnly:true, //js does not see the cookie
+    sameSite:"lax",
+    maxAge: 7*24*60*60*1000,
+  });
+  res.json({ user: { id: user.id, username: user.username } });
+
+})
 app.listen(PORT,()=>{
   console.log("Server running on http://localhost:" + PORT);
   
@@ -54,3 +110,18 @@ app.listen(PORT,()=>{
 //serializing is object to text
 //parsing is text to object
 
+app.get("/api/me", (req, res) => {
+  res.json({ user: req.user });
+});
+
+app.post("/api/logout", async (req,res) =>{
+  const sessionId = req.cookies.session;
+  
+  await pool.query(
+    "DELETE FROM sessions WHERE sessions.id = $1",
+    [sessionId]
+
+  );
+  res.clearCookie("session");
+  res.json({ok:true });
+})
