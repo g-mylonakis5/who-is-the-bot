@@ -4,7 +4,6 @@ const pool = require("./db");// look for db in files not node modules
 const bcrypt = require("bcrypt");
 const crypto = require("crypto");
 const cookieParser = require("cookie-parser");
-
 const app = express(); //building the server through the express function
 const PORT = 3000;
 app.use(express.static(path.join(__dirname,"public")));//use is for any request
@@ -38,6 +37,15 @@ const TOPICS= [//server uses all of it , browser knows one at a time
   "Is it ever okay to lie to a friend?",
   "What is the worst advice you have ever been given?",
 ];
+
+const NICKNAMES= [
+  "Nova",
+  "Pixel",
+  "Drift",
+  "Echo",
+  "Juno",
+];
+const MAX_PLAYERS = 5;
 
 app.get("/api/topic",(req,res)=>{
   const topic = TOPICS[Math.floor(Math.random()* TOPICS.length)];
@@ -124,4 +132,47 @@ app.post("/api/logout", async (req,res) =>{
   );
   res.clearCookie("session");
   res.json({ok:true });
+})
+
+app.post("/api/join",async (req,res)=>{
+  if(!req.user){
+    return res.status(401).json({error:"You must be logged in to join the game"});
+  }
+  const userId = req.user.id;
+  const result = await pool.query(
+    "SELECT id FROM games WHERE status = 'waiting' LIMIT 1"
+
+  )
+  let gameId = result.rows[0]?.id;
+  if(!gameId){
+    const insertResult = await pool.query(
+      "INSERT INTO games (status) VALUES ('waiting') RETURNING id"
+    );
+    gameId = insertResult.rows[0].id;
+  }
+
+  const userInsideResult = await pool.query(
+    "SELECT id,nickname FROM participations WHERE game_id =$1 AND user_id = $2",
+    [gameId,userId]
+  )
+  const existing = userInsideResult.rows[0];
+  if(existing){
+    return res.json({ participationId: existing.id, nickname: existing.nickname,gameId: gameId});
+  }
+  const playerCountResult = await pool.query(
+    "SELECT COUNT(*) FROM participations WHERE game_id = $1",
+    [gameId]
+  )
+  const playerCount = Number(playerCountResult.rows[0].count);
+  if(playerCount >= MAX_PLAYERS){
+    return res.status(409).json({error:"Game is full"});
+  }
+  const userNickname =NICKNAMES[playerCount];
+  const participationResult = await pool.query(
+    "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4) RETURNING id",
+    [gameId,userId,userNickname,'human']
+  )
+  const participant = participationResult.rows[0];
+  res.json({ participationId: participant.id, nickname: userNickname, gameId: gameId });
+
 })
