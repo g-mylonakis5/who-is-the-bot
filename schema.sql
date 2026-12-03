@@ -57,4 +57,4 @@ CREATE TABLE votes(
   UNIQUE (round_id, voter_participation_id),
   CHECK (voter_participation_id != voted_for_participation_id)
 
-)
+);
