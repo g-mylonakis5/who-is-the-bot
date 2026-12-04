@@ -180,3 +180,27 @@ app.post("/api/join",async (req,res)=>{
   res.json({ participationId: participant.id, nickname: availableNickname, gameId: gameId });
 
 })
+
+app.get("/api/room", async (req,res) =>{
+  if(!req.user){
+    return res.status(401).json({error:"You must be logged in!"});
+  }
+  const userId = req.user.id;
+  const roomResult = await pool.query(
+    "SELECT participations.id, participations.nickname,participations.game_id FROM participations " +
+    "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1",
+    [userId]
+    
+  )
+  const room = roomResult.rows[0];
+  if(!room){
+    return res.json({game: null});
+  }
+
+  const playerListResult =  await pool.query(
+    "SELECT nickname, id FROM participations WHERE game_id = $1",
+    [room.game_id]
+
+  )
+  res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname, players: playerListResult.rows }});
+})
