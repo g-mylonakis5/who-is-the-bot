@@ -25,6 +25,9 @@ const signButtonEl = document.querySelector("#sign-button");
 const usernameEl = document.querySelector("#username");
 const passwordEl = document.querySelector("#password");
 const logOutButtonEl = document.querySelector("#logout-button");
+const joinGameButtonEl = document.querySelector("#join-button");
+const playerListEl = document.querySelector("#player-list");
+const joinErrorEl = document.querySelector("#join-error");
 // ============ 3. STATE ============
 
 let secondsLeft = ROUND_SECONDS;
@@ -35,7 +38,9 @@ let selectedPlayer = null; // null = has not voted yet
 function formatTime(totalSeconds) {
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  return String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0");
+  return (
+    String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0")
+  );
 }
 
 function revealBot() {
@@ -74,53 +79,71 @@ function startVoting() {
   }, 1000);
 }
 
-async function loadTopic(){
-  const response = await fetch("/api/topic"); //await goes with async 
+async function loadTopic() {
+  const response = await fetch("/api/topic"); //await goes with async
   const data = await response.json();
-  topicEl.textContent = "Topic: " +data.topic;
-
+  topicEl.textContent = "Topic: " + data.topic;
 }
 
-async function checkAuth(){
+async function checkAuth() {
   const response = await fetch("/api/me");
   const logged = await response.json();
-  if(logged.user){
+  if (logged.user) {
     showAuth(true);
-  }
-  else{
+  } else {
     showAuth(false);
   }
 }
 
-function showAuth(isLoggedIn){
-  if(isLoggedIn){
+function showAuth(isLoggedIn) {
+  if (isLoggedIn) {
     formEl.classList.add("hidden");
     logOutButtonEl.classList.remove("hidden");
-  }
-  else{
+  } else {
     formEl.classList.remove("hidden");
     logOutButtonEl.classList.add("hidden");
   }
 }
 
-async function login(username,password){
-  
-  const response =await fetch("/api/login",
-    {
-      headers:{
-        
-        'Content-Type':'application/json'
-      },
-      method:"POST",
-      body:JSON.stringify({username:username,password:password})
-    })
+function showRoom(game) {
+  playerListEl.textContent = "";
+  if (game) {
+    joinGameButtonEl.classList.add("hidden");
+    game.players.forEach((player) => {
+      const li = document.createElement("li");
+      li.textContent = player.nickname;
+      playerListEl.append(li);
+    });
+  } else {
+    joinGameButtonEl.classList.remove("hidden");
+    
+  }
+}
+
+async function login(username, password) {
+  const response = await fetch("/api/login", {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    method: "POST",
+    body: JSON.stringify({ username: username, password: password }),
+  });
   const output = await response.json();
-  if (response.ok){
+  if (response.ok) {
     showAuth(true);
+  } else {
+    logerrorEl.textContent = output.error;
   }
-  else{
-    logerrorEl.textContent = output.error
+}
+
+async function loadRoom() {
+  const response = await fetch("/api/room");
+  const data = await response.json();
+  if (!response.ok) {
+    showAuth(false);
+    return;
   }
+  showRoom(data.game);
 }
 
 // ============ 5. LISTENERS AND STARTUP ============
@@ -150,37 +173,46 @@ composerEl.addEventListener("submit", (event) => {
   inputEl.value = "";
 });
 
-logButtonEl.addEventListener("click",async ()=>{
-  const username =usernameEl.value.trim();
-  const password =passwordEl.value.trim();
-  await login(username,password);
-  
-
-
-})
-
-signButtonEl.addEventListener("click", async()=>{
+logButtonEl.addEventListener("click", async () => {
   const username = usernameEl.value.trim();
   const password = passwordEl.value.trim();
-  const response = await fetch("/api/register",{
-    headers:{
-      'Content-Type':'application/json'
+  await login(username, password);
+});
+
+signButtonEl.addEventListener("click", async () => {
+  const username = usernameEl.value.trim();
+  const password = passwordEl.value.trim();
+  const response = await fetch("/api/register", {
+    headers: {
+      "Content-Type": "application/json",
     },
-    method:"POST",
-    body:JSON.stringify({username,password})
-  })
+    method: "POST",
+    body: JSON.stringify({ username, password }),
+  });
   const output = await response.json();
-  if(response.ok){
-     await login(username,password);
+  if (response.ok) {
+    await login(username, password);
+  } else {
+    logerrorEl.textContent = output.error;
+  }
+});
+
+logOutButtonEl.addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  showAuth(false);
+});
+
+joinGameButtonEl.addEventListener("click", async () => {
+  joinErrorEl.textContent = ""; //in case there was an error before
+  const response = await fetch("/api/join", {method: "POST"});
+  const output = await response.json();
+  if (response.ok){
+     await loadRoom();
   }
   else{
-    logerrorEl.textContent = output.error
+    joinErrorEl.textContent = output.error;
   }
-})
 
-logOutButtonEl.addEventListener("click", async()=>{
-  await fetch("/api/logout",{method:"POST"});
-  showAuth(false);
 });
 
 voteOptionEls.forEach((button) => {
@@ -205,3 +237,6 @@ const intervalId = setInterval(() => {
 
 loadTopic();
 checkAuth();
+loadRoom();
+
+setInterval(() => { loadRoom(); }, 3000);
