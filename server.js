@@ -159,20 +159,24 @@ app.post("/api/join",async (req,res)=>{
   if(existing){
     return res.json({ participationId: existing.id, nickname: existing.nickname,gameId: gameId});
   }
-  const playerCountResult = await pool.query(
-    "SELECT COUNT(*) FROM participations WHERE game_id = $1",
+  const nicknameResult = await pool.query(
+    "SELECT nickname FROM participations WHERE game_id = $1",
     [gameId]
   )
-  const playerCount = Number(playerCountResult.rows[0].count);
-  if(playerCount >= MAX_PLAYERS){
+   const takenNicknames = nicknameResult.rows.map(row => row.nickname);
+  if(takenNicknames.length >= MAX_PLAYERS){
     return res.status(409).json({error:"Game is full"});
   }
-  const userNickname =NICKNAMES[playerCount];
+  const availableNickname = NICKNAMES.find(nickname => !takenNicknames.includes(nickname));
+  if(!availableNickname){
+    return res.status(409).json({error:"No available nicknames"});
+  } 
+
   const participationResult = await pool.query(
     "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4) RETURNING id",
-    [gameId,userId,userNickname,'human']
+    [gameId,userId,availableNickname,'human']
   )
   const participant = participationResult.rows[0];
-  res.json({ participationId: participant.id, nickname: userNickname, gameId: gameId });
+  res.json({ participationId: participant.id, nickname: availableNickname, gameId: gameId });
 
 })
