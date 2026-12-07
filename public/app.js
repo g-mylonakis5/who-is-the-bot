@@ -109,6 +109,7 @@ function showAuth(isLoggedIn) {
 function showRoom(game) {
   playerListEl.textContent = "";
   roomStatusEl.textContent = "";
+  topicEl.textContent = "";
   if (!game) {
     joinGameButtonEl.classList.remove("hidden");
     return;
@@ -119,6 +120,8 @@ function showRoom(game) {
       roomStatusEl.textContent = "Waiting for players to join... (" + game.playerCount + "/4)" ;
     }
    else {
+      secondsLeft = game.round.secondsLeft;
+      topicEl.textContent = "Topic: " + game.round.topic;
       game.players.forEach((player) => {
       const li = document.createElement("li");
       li.textContent = player.nickname;
@@ -243,7 +246,7 @@ const intervalId = setInterval(() => {
   }
 }, 1000);
 
-loadTopic();
+
 checkAuth();
 loadRoom();
 
