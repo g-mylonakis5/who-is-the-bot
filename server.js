@@ -29,6 +29,9 @@ async function loadUser(req,res,next){
 }
 app.use(loadUser);
 
+function pickRandom(array){
+  return array[Math.floor(Math.random() * array.length)];
+}
 
 const TOPICS= [//server uses all of it , browser knows one at a time 
   "Is pineapple on pizza acceptable?",
@@ -49,7 +52,7 @@ const MAX_PLAYERS = 5;
 const MAX_HUMAN_PLAYERS = 4;
 
 app.get("/api/topic",(req,res)=>{
-  const topic = TOPICS[Math.floor(Math.random()* TOPICS.length)];
+  const topic = pickRandom(TOPICS);
   res.json({ topic: topic});
 
 });
@@ -173,7 +176,7 @@ app.post("/api/join",async (req,res)=>{
   if(!availableNicknames.length){
     return res.status(409).json({error:"No available nicknames"});
   } 
-  const randomNickname = availableNicknames[Math.floor(Math.random() * availableNicknames.length)];
+  const randomNickname = pickRandom(availableNicknames);
   const participationResult = await pool.query(
     "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4) RETURNING id",
     [gameId,userId,randomNickname,'human']
@@ -183,6 +186,11 @@ app.post("/api/join",async (req,res)=>{
     await pool.query(
       "UPDATE games SET status = 'in_progress' WHERE id = $1",
       [gameId]
+    )
+    await pool.query(
+      "INSERT INTO rounds (game_id,round_number,topic,phase_ends_at) VALUES ($1,$2,$3,NOW() + INTERVAL '30 seconds')",
+      [gameId, 1, pickRandom(TOPICS)]
+
     )
     takenNicknames.push(randomNickname);
     const botNickname = NICKNAMES.find(nickname => !takenNicknames.includes(nickname));
