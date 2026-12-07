@@ -46,6 +46,7 @@ const NICKNAMES= [
   "Juno",
 ];
 const MAX_PLAYERS = 5;
+const MAX_HUMAN_PLAYERS = 4;
 
 app.get("/api/topic",(req,res)=>{
   const topic = TOPICS[Math.floor(Math.random()* TOPICS.length)];
@@ -176,6 +177,19 @@ app.post("/api/join",async (req,res)=>{
     "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4) RETURNING id",
     [gameId,userId,availableNickname,'human']
   )
+  const playerCount = takenNicknames.length + 1;
+  if (playerCount === MAX_HUMAN_PLAYERS){
+    await pool.query(
+      "UPDATE games SET status = 'in_progress' WHERE id = $1",
+      [gameId]
+    )
+    takenNicknames.push(availableNickname);
+    const botNickname = NICKNAMES.find(nickname => !takenNicknames.includes(nickname));
+    await pool.query(
+      "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4)",
+      [gameId, null, botNickname, 'bot']
+    );
+  }
   const participant = participationResult.rows[0];
   res.json({ participationId: participant.id, nickname: availableNickname, gameId: gameId });
 
