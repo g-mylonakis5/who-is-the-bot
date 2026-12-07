@@ -226,9 +226,21 @@ app.get("/api/room", async (req,res) =>{
 
   )
   if(room.status === 'in_progress'){
-    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname,status: room.status, players: playerListResult.rows }});
+    const roundResult = await pool.query(
+     "SELECT topic, status, round_number, " +
+      "EXTRACT(EPOCH FROM (phase_ends_at - NOW())) AS seconds_left " +
+      "FROM rounds WHERE game_id = $1 ORDER BY round_number DESC LIMIT 1",
+      [room.game_id]
+    );
+    const round = roundResult.rows[0] || null;
+    if(round== null){
+      return res.status(500).json({error:"No round found for the game"});
+    }
+    const secondsLeft = Math.max(0, Math.round(Number(round.seconds_left)));
+    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname,status: room.status, players: playerListResult.rows,  round:{topic: round.topic, status: round.status, roundNumber: round.round_number, secondsLeft: secondsLeft} }});
   }
   else{
+    
     res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname, status: room.status, playerCount: playerListResult.rows.length }});
   }
 })
