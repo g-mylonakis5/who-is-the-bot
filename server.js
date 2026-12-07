@@ -164,18 +164,19 @@ app.post("/api/join",async (req,res)=>{
     "SELECT nickname FROM participations WHERE game_id = $1",
     [gameId]
   )
-   const takenNicknames = nicknameResult.rows.map(row => row.nickname);
+  const takenNicknames = nicknameResult.rows.map(row => row.nickname);
   if(takenNicknames.length >= MAX_PLAYERS){
     return res.status(409).json({error:"Game is full"});
   }
-  const availableNickname = NICKNAMES.find(nickname => !takenNicknames.includes(nickname));
-  if(!availableNickname){
+  const availableNicknames= NICKNAMES.filter(nickname => !takenNicknames.includes(nickname));
+  
+  if(!availableNicknames.length){
     return res.status(409).json({error:"No available nicknames"});
   } 
-
+  const randomNickname = availableNicknames[Math.floor(Math.random() * availableNicknames.length)];
   const participationResult = await pool.query(
     "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4) RETURNING id",
-    [gameId,userId,availableNickname,'human']
+    [gameId,userId,randomNickname,'human']
   )
   const playerCount = takenNicknames.length + 1;
   if (playerCount === MAX_HUMAN_PLAYERS){
@@ -183,7 +184,7 @@ app.post("/api/join",async (req,res)=>{
       "UPDATE games SET status = 'in_progress' WHERE id = $1",
       [gameId]
     )
-    takenNicknames.push(availableNickname);
+    takenNicknames.push(randomNickname);
     const botNickname = NICKNAMES.find(nickname => !takenNicknames.includes(nickname));
     await pool.query(
       "INSERT INTO participations (game_id,user_id,nickname,role) VALUES ($1,$2,$3,$4)",
@@ -191,7 +192,7 @@ app.post("/api/join",async (req,res)=>{
     );
   }
   const participant = participationResult.rows[0];
-  res.json({ participationId: participant.id, nickname: availableNickname, gameId: gameId });
+  res.json({ participationId: participant.id, nickname: randomNickname, gameId: gameId });
 
 })
 
@@ -201,8 +202,8 @@ app.get("/api/room", async (req,res) =>{
   }
   const userId = req.user.id;
   const roomResult = await pool.query(
-    "SELECT participations.id, participations.nickname,participations.game_id FROM participations " +
-    "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1",
+    "SELECT participations.id, participations.nickname,participations.game_id,games.status FROM participations " +
+    "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1 ",
     [userId]
     
   )
@@ -212,9 +213,14 @@ app.get("/api/room", async (req,res) =>{
   }
 
   const playerListResult =  await pool.query(
-    "SELECT nickname, id FROM participations WHERE game_id = $1",
+    "SELECT nickname, id FROM participations WHERE game_id = $1 ORDER BY nickname",
     [room.game_id]
 
   )
-  res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname, players: playerListResult.rows }});
+  if(room.status === 'in_progress'){
+    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname,status: room.status, players: playerListResult.rows }});
+  }
+  else{
+    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname, status: room.status, playerCount: playerListResult.rows.length }});
+  }
 })

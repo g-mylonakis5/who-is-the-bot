@@ -28,6 +28,7 @@ const logOutButtonEl = document.querySelector("#logout-button");
 const joinGameButtonEl = document.querySelector("#join-button");
 const playerListEl = document.querySelector("#player-list");
 const joinErrorEl = document.querySelector("#join-error");
+const roomStatusEl = document.querySelector("#room-status");
 // ============ 3. STATE ============
 
 let secondsLeft = ROUND_SECONDS;
@@ -107,15 +108,22 @@ function showAuth(isLoggedIn) {
 
 function showRoom(game) {
   playerListEl.textContent = "";
-  if (game) {
-    joinGameButtonEl.classList.add("hidden");
-    game.players.forEach((player) => {
+  roomStatusEl.textContent = "";
+  if (!game) {
+    joinGameButtonEl.classList.remove("hidden");
+    return;
+  } 
+  joinGameButtonEl.classList.add("hidden");
+  if(game.status === 'waiting'){
+    
+      roomStatusEl.textContent = "Waiting for players to join... (" + game.playerCount + "/4)" ;
+    }
+   else {
+      game.players.forEach((player) => {
       const li = document.createElement("li");
       li.textContent = player.nickname;
       playerListEl.append(li);
     });
-  } else {
-    joinGameButtonEl.classList.remove("hidden");
     
   }
 }
