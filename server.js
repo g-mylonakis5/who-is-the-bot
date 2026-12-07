@@ -244,3 +244,10 @@ app.get("/api/room", async (req,res) =>{
     res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname, status: room.status, playerCount: playerListResult.rows.length }});
   }
 })
+
+
+setInterval(async () =>{
+  await pool.query(
+    "UPDATE rounds SET status = 'voting' WHERE status ='chatting' AND phase_ends_at <= NOW()"
+  )
+},1000)
