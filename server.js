@@ -286,6 +286,37 @@ app.post("/api/messages", async (req,res)=>{
   )
 })
 
+app.get("/api/messages", async (req,res)=>{
+  if(!req.user){
+    return res.status(401).json({error:"You must be logged in!"});
+  }
+  const userId = req.user.id;
+  const roomResult = await pool.query(
+    "SELECT participations.game_id FROM participations " +
+    "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1 ",
+    [userId]
+  )
+  const inGame = roomResult.rows[0];
+  if(!inGame){
+    return res.json({messages:[]});
+  }
+  const activeRoundResult = await pool.query(
+    "SELECT id FROM rounds WHERE game_id = $1 ORDER BY round_number DESC LIMIT 1",
+    [inGame.game_id]
+  )
+  const activeRound = activeRoundResult.rows[0];
+  if(!activeRound){
+    return res.json({messages:[]});
+  }
+  const messagesResult = await pool.query(
+    "SELECT content, sent_at, participations.nickname FROM messages" +
+    " JOIN participations ON messages.participation_id = participations.id" +
+    " WHERE round_id = $1 ORDER BY sent_at",
+    [activeRound.id]
+  )
+  res.json({messages: messagesResult.rows});
+})
+
 setInterval(async () =>{
   await pool.query(
     "UPDATE rounds SET status = 'voting' WHERE status ='chatting' AND phase_ends_at <= NOW()"
