@@ -106,6 +106,25 @@ function showAuth(isLoggedIn) {
   }
 }
 
+async function loadMessages(){
+  const response = await fetch("/api/messages");
+  const data = await response.json();
+  messagesEl.textContent = "";
+  data.messages.forEach((message) => {
+    const li = document.createElement("li");
+    li.className = "message";
+    const authorSpan = document.createElement("span");
+    authorSpan.className = "author";
+    authorSpan.textContent = message.nickname;
+    const textSpan = document.createElement("span");
+    textSpan.className = "text";
+    textSpan.textContent = message.content;
+    li.append(authorSpan, textSpan);
+    messagesEl.append(li);
+  });
+
+
+}
 function showRoom(game) {
   playerListEl.textContent = "";
   roomStatusEl.textContent = "";
@@ -159,29 +178,31 @@ async function loadRoom() {
 
 // ============ 5. LISTENERS AND STARTUP ============
 
-composerEl.addEventListener("submit", (event) => {
+composerEl.addEventListener("submit", async (event) => {
+ 
   event.preventDefault(); // without this the page reloads
 
   const text = inputEl.value.trim();
   if (text === "") {
     return;
   }
+  const response = await fetch("/api/messages", {
+    headers: {
+      "Content-Type": "application/json",
+    },
+    method: "POST",
+    body: JSON.stringify({content:text}),
+  });
+  const output = await response.json();
+  if(response.ok){
+   await loadMessages();
 
-  const li = document.createElement("li");
-  li.className = "message";
-
-  const authorSpan = document.createElement("span");
-  authorSpan.className = "author";
-  authorSpan.textContent = CURRENT_PLAYER;
-
-  const textSpan = document.createElement("span");
-  textSpan.className = "text";
-  textSpan.textContent = text;
-
-  li.append(authorSpan, textSpan);
-  messagesEl.append(li);
-
+  }
+  else{
+    console.log("Error");
+  }
   inputEl.value = "";
+  
 });
 
 logButtonEl.addEventListener("click", async () => {
@@ -236,6 +257,7 @@ voteOptionEls.forEach((button) => {
 
 timerEl.textContent = formatTime(secondsLeft);
 
+
 const intervalId = setInterval(() => {
   secondsLeft = secondsLeft - 1;
   timerEl.textContent = formatTime(secondsLeft);
@@ -249,5 +271,7 @@ const intervalId = setInterval(() => {
 
 checkAuth();
 loadRoom();
+loadMessages();
 
 setInterval(() => { loadRoom(); }, 3000);
+setInterval(() => { loadMessages(); }, 2000);

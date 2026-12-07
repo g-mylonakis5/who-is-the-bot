@@ -251,12 +251,12 @@ app.post("/api/messages", async (req,res)=>{
     return res.status(401).json({error:"You must be logged in!"});
   }
   const userId = req.user.id;
-  const {message} = req.body;
+  const {content} = req.body;
   
-  if (!message){
+  if (!content){
     return res.status(400).json({error:"Message cannot be empty"});
   }
-  const cleanMessage = message.trim();
+  const cleanMessage = content.trim();
   if(cleanMessage.length === 0){
     return res.status(400).json({error:"Message cannot be empty"});
   }
