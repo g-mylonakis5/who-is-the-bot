@@ -246,6 +246,46 @@ app.get("/api/room", async (req,res) =>{
 })
 
 
+app.post("/api/messages", async (req,res)=>{
+  if(!req.user){
+    return res.status(401).json({error:"You must be logged in!"});
+  }
+  const userId = req.user.id;
+  const {message} = req.body;
+  
+  if (!message){
+    return res.status(400).json({error:"Message cannot be empty"});
+  }
+  const cleanMessage = message.trim();
+  if(cleanMessage.length === 0){
+    return res.status(400).json({error:"Message cannot be empty"});
+  }
+  const roomResult = await pool.query(
+    "SELECT participations.id,participations.game_id FROM participations " +
+    "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1 ",
+    [userId]
+  )
+  const inGame = roomResult.rows[0];
+  if(!inGame){
+    return res.status(403).json({error:"You are not in a game!"});
+  }
+  const activeRoundResult = await pool.query(
+    "SELECT id, status FROM rounds WHERE game_id = $1 ORDER BY round_number DESC LIMIT 1",
+    [inGame.game_id]
+  )
+  const activeRound = activeRoundResult.rows[0];
+  if(!activeRound || activeRound.status !== 'chatting'){
+    return res.status(403).json({error:"You cannot send messages at this time!"});
+  }
+   await pool.query(
+    "INSERT INTO messages (round_id,participation_id, content) VALUES ($1,$2,$3) ",
+    [activeRound.id, inGame.id, cleanMessage]
+  )
+  
+  res.json({ok:true}
+  )
+})
+
 setInterval(async () =>{
   await pool.query(
     "UPDATE rounds SET status = 'voting' WHERE status ='chatting' AND phase_ends_at <= NOW()"
