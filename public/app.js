@@ -1,7 +1,6 @@
 // ============ 1. CONSTANTS ============
 
-const CURRENT_PLAYER = "You";
-const BOT_NAME = "Nova"; // temporary: in Phase 3 this comes from the server
+
 
 const VOTING_SECONDS = 60;
 
@@ -16,8 +15,6 @@ const sendButtonEl = document.querySelector(".composer-send");
 const overlayEl = document.querySelector("#vote-overlay");
 const voteTimerEl = document.querySelector("#vote-timer");
 const voteResultEl = document.querySelector("#vote-result");
-const voteOptionEls = document.querySelectorAll(".vote-option"); // a list, not one element
-const topicEl = document.querySelector("#topic");
 const formEl = document.querySelector("#form-overlay");
 const logerrorEl = document.querySelector("#logerror");
 const logButtonEl = document.querySelector("#log-button");
@@ -29,6 +26,9 @@ const joinGameButtonEl = document.querySelector("#join-button");
 const playerListEl = document.querySelector("#player-list");
 const joinErrorEl = document.querySelector("#join-error");
 const roomStatusEl = document.querySelector("#room-status");
+const voteListEl = document.querySelector("#vote-options");
+const topicEl = document.querySelector("#topic");
+
 // ============ 3. STATE ============
 
 let secondsLeft = 0;
@@ -44,41 +44,8 @@ function formatTime(totalSeconds) {
   );
 }
 
-function revealBot() {
-  voteOptionEls.forEach((option) => (option.disabled = true));
 
-  let outcome;
-  if (selectedPlayer === null) {
-    outcome = "You did not vote.";
-  } else if (selectedPlayer === BOT_NAME) {
-    outcome = "You found it!";
-  } else {
-    outcome = "Wrong guess.";
-  }
 
-  voteResultEl.textContent = "The bot was " + BOT_NAME + ". " + outcome;
-  voteTimerEl.classList.add("hidden");
-}
-
-function startVoting() {
-  let votingSecondsLeft = VOTING_SECONDS;
-
-  overlayEl.classList.remove("hidden");
-  inputEl.disabled = true;
-  sendButtonEl.disabled = true;
-
-  voteTimerEl.textContent = formatTime(votingSecondsLeft); // show it once before the first tick
-
-  const voteIntervalId = setInterval(() => {
-    votingSecondsLeft = votingSecondsLeft - 1;
-    voteTimerEl.textContent = formatTime(votingSecondsLeft);
-
-    if (votingSecondsLeft === 0) {
-      clearInterval(voteIntervalId);
-      revealBot();
-    }
-  }, 1000);
-}
 
 async function loadTopic() {
   const response = await fetch("/api/topic"); //await goes with async
@@ -129,6 +96,10 @@ function showRoom(game) {
   playerListEl.textContent = "";
   roomStatusEl.textContent = "";
   topicEl.textContent = "";
+  voteListEl.textContent = "";
+  overlayEl.classList.add("hidden");
+  inputEl.disabled = false;
+  sendButtonEl.disabled = false;
   if (!game) {
     joinGameButtonEl.classList.remove("hidden");
     secondsLeft = 0;
@@ -141,6 +112,23 @@ function showRoom(game) {
     }
    else {
       secondsLeft = game.round.secondsLeft;
+      if(game.round.status === 'voting'){
+        overlayEl.classList.remove("hidden");
+        inputEl.disabled = true;
+        sendButtonEl.disabled = true;
+        game.players.forEach((player)=>{
+          if(player.id === game.participationId){
+            return;
+          }
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "vote-option"
+          button.textContent = player.nickname
+          const li = document.createElement("li");
+          li.append(button);
+          voteListEl.append(li);
+        })
+      }
       showTimer();
       topicEl.textContent = "Topic: " + game.round.topic;
       game.players.forEach((player) => {
@@ -253,13 +241,7 @@ joinGameButtonEl.addEventListener("click", async () => {
 
 });
 
-voteOptionEls.forEach((button) => {
-  button.addEventListener("click", () => {
-    voteOptionEls.forEach((other) => other.classList.remove("selected"));
-    button.classList.add("selected");
-    selectedPlayer = button.textContent;
-  });
-});
+
 
 
 

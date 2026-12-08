@@ -213,7 +213,7 @@ app.get("/api/room", async (req,res) =>{
     "SELECT participations.id, participations.nickname,participations.game_id,games.status FROM participations " +
     "JOIN games ON participations.game_id = games.id WHERE user_id = $1 AND games.status <> 'completed' LIMIT 1 ",
     [userId]
-    
+    //now we see participations
   )
   const room = roomResult.rows[0];
   if(!room){
