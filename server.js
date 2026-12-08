@@ -317,6 +317,66 @@ app.get("/api/messages", async (req,res)=>{
   res.json({messages: messagesResult.rows});
 })
 
+app.post("/api/votes", async (req,res)=>{
+  if(!req.user){
+    return res.status(401).json({error:"You must be logged in!"})
+  }
+  const userId = req.user.id;
+  const {votedForId}= req.body;
+  const numberVotedForId = Number(votedForId)
+  if (!Number.isInteger(numberVotedForId)){
+    return res.status(400).json({error:"Invalid vote"})
+  }
+  const roomResult = await pool.query(
+    "SELECT participations.id,  participations.game_id FROM participations " +
+    "JOIN games on participations.game_id = games.id WHERE user_id = $1 AND games.status <>'completed' LIMIT 1",
+    [userId]
+  )
+  
+  const inGame = roomResult.rows[0];
+  if(!inGame){
+    return res.status(403).json({error: "You are not in a room"})
+  }
+
+  const roundCheckResult = await pool.query(
+    "SELECT rounds.id, rounds.status FROM rounds WHERE rounds.game_id =$1 ORDER BY round_number DESC LIMIT 1",
+    [inGame.game_id]
+  )
+  const roundCheck = roundCheckResult.rows[0];
+  if(!roundCheck || roundCheck.status !== 'voting'){
+    return res.status(403).json({error:"You cannot vote right now"})
+  }
+
+  if(numberVotedForId === inGame.id){
+    return res.status(400).json({error:"You cannot vote for yourself"})
+  }
+
+  const votedInGameResult = await pool.query(
+    "SELECT id FROM participations WHERE participations.id = $1 AND participations.game_id = $2",
+     [numberVotedForId,inGame.game_id]
+  )
+  const votedInGame = votedInGameResult.rows[0];
+  if(!votedInGame){
+    return res.status(400).json({error:"The person you are voting is not in the game"})
+  }
+
+  const doubleVoteResult = await pool.query(
+    "SELECT id from votes WHERE round_id = $1 AND voter_participation_id =$2 ",
+    [roundCheck.id,inGame.id]
+  )
+  const doubleVote = doubleVoteResult.rows[0];
+  if(doubleVote){
+    return res.status(409).json({error:"You cannot vote twice"});
+  }
+
+  await pool.query(
+    "INSERT INTO votes (round_id,voter_participation_id,voted_for_participation_id) VALUES ($1,$2,$3)",
+    [roundCheck.id,inGame.id,numberVotedForId]
+  )
+  res.json({ok:true})
+
+
+})
 setInterval(async () =>{
   await pool.query(
     "UPDATE rounds SET status = 'voting' WHERE status ='chatting' AND phase_ends_at <= NOW()"

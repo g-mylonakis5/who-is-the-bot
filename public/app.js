@@ -2,7 +2,7 @@
 
 const CURRENT_PLAYER = "You";
 const BOT_NAME = "Nova"; // temporary: in Phase 3 this comes from the server
-const ROUND_SECONDS = 180;
+
 const VOTING_SECONDS = 60;
 
 // ============ 2. ELEMENT HANDLES ============
@@ -31,7 +31,7 @@ const joinErrorEl = document.querySelector("#join-error");
 const roomStatusEl = document.querySelector("#room-status");
 // ============ 3. STATE ============
 
-let secondsLeft = ROUND_SECONDS;
+let secondsLeft = 0;
 let selectedPlayer = null; // null = has not voted yet
 
 // ============ 4. FUNCTIONS ============
@@ -131,6 +131,7 @@ function showRoom(game) {
   topicEl.textContent = "";
   if (!game) {
     joinGameButtonEl.classList.remove("hidden");
+    secondsLeft = 0;
     return;
   } 
   joinGameButtonEl.classList.add("hidden");
@@ -140,6 +141,7 @@ function showRoom(game) {
     }
    else {
       secondsLeft = game.round.secondsLeft;
+      showTimer();
       topicEl.textContent = "Topic: " + game.round.topic;
       game.players.forEach((player) => {
       const li = document.createElement("li");
@@ -174,6 +176,10 @@ async function loadRoom() {
     return;
   }
   showRoom(data.game);
+}
+
+function showTimer(){
+  timerEl.textContent = formatTime(secondsLeft);
 }
 
 // ============ 5. LISTENERS AND STARTUP ============
@@ -255,17 +261,14 @@ voteOptionEls.forEach((button) => {
   });
 });
 
-timerEl.textContent = formatTime(secondsLeft);
 
 
-const intervalId = setInterval(() => {
-  secondsLeft = secondsLeft - 1;
-  timerEl.textContent = formatTime(secondsLeft);
 
-  if (secondsLeft === 0) {
-    clearInterval(intervalId);
-    startVoting();
-  }
+ setInterval(() => {
+  secondsLeft = Math.max(0,secondsLeft-1);
+  showTimer();
+
+  
 }, 1000);
 
 
