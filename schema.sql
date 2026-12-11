@@ -15,6 +15,8 @@ CREATE TABLE sessions(
 CREATE TABLE games(
   id SERIAL PRIMARY KEY,
   status TEXT CHECK (status IN ('waiting', 'in_progress', 'completed')) NOT NULL DEFAULT 'waiting',
+  prompt_version TEXT NOT NULL DEFAULT 'none', --which bot prompt this game was played with
+  winner TEXT CHECK (winner IN ('humans', 'bot')), --NULL while the game is still being played
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -33,7 +35,7 @@ CREATE TABLE rounds(
   id SERIAL PRIMARY KEY,
   game_id INTEGER NOT NULL REFERENCES games(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  status TEXT CHECK (status IN ('chatting', 'voting', 'revealing')) NOT NULL DEFAULT 'chatting',
+  status TEXT CHECK (status IN ('chatting', 'voting', 'revealing', 'finished')) NOT NULL DEFAULT 'chatting',
   round_number INTEGER NOT NULL ,
   topic TEXT NOT NULL,
   phase_ends_at TIMESTAMPTZ NOT NULL,
@@ -58,3 +60,9 @@ CREATE TABLE votes(
   CHECK (voter_participation_id != voted_for_participation_id)
 
 );
+
+--Added last because participations is created before rounds exists.
+--NULL means the player is still in the game; otherwise it points at the
+--round that voted them out.
+ALTER TABLE participations
+  ADD COLUMN eliminated_in_round INTEGER REFERENCES rounds(id) ON DELETE SET NULL;
