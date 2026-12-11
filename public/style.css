@@ -69,10 +69,19 @@ aside{
   margin-right: var(--space-sm);
 }
 
-.players,.messages,.vote-options{
+.players,.messages,.vote-options,.reveal-votes{
   list-style:none;
   padding:0;
   margin:0;
+}
+
+.reveal-vote{
+  margin-bottom: var(--space-sm);
+}
+
+.eliminated{
+  text-decoration: line-through;
+  opacity: 0.55;
 }
 
 .messages{

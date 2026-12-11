@@ -9,6 +9,7 @@
   <body>
     <header>
       <p id="topic"></p>
+      <p id="round-info"></p>
       <p id="timer"></p>
       <button type ="button" class="logout-button hidden" id="logout-button">Log Out</button>
       <button type ="button" class ="join-button hidden" id="join-button">Join Game</button>
@@ -40,12 +41,13 @@
     </main>
     <div class="vote-overlay hidden" id="vote-overlay">
       <section class="vote-panel">
-        <h2>Who is the bot?</h2>
+        <h2 id="vote-title">Who is the bot?</h2>
         <p id="vote-timer" class="vote-timer"></p>
         <ul class = "vote-options" id="vote-options">
-          
-          
+
+
         </ul>
+        <ul class="reveal-votes" id="reveal-votes"></ul>
 
         <p id="vote-result"></p>
       </section>
