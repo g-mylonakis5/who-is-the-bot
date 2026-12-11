@@ -225,9 +225,10 @@ app.get("/api/room", async (req,res) =>{
     [room.game_id]
 
   )
+  
   if(room.status === 'in_progress'){
     const roundResult = await pool.query(
-     "SELECT topic, status, round_number, " +
+     "SELECT id, topic, status, round_number, " +
       "EXTRACT(EPOCH FROM (phase_ends_at - NOW())) AS seconds_left " +
       "FROM rounds WHERE game_id = $1 ORDER BY round_number DESC LIMIT 1",
       [room.game_id]
@@ -236,8 +237,14 @@ app.get("/api/room", async (req,res) =>{
     if(round== null){
       return res.status(500).json({error:"No round found for the game"});
     }
+
+    const myVoteResult = await pool.query(
+    "SELECT voted_for_participation_id from votes WHERE round_id = $1 AND voter_participation_id =$2 ",
+    [round.id,room.id] 
+    )
+    const myVote = myVoteResult.rows[0];
     const secondsLeft = Math.max(0, Math.round(Number(round.seconds_left)));
-    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname,status: room.status, players: playerListResult.rows,  round:{topic: round.topic, status: round.status, roundNumber: round.round_number, secondsLeft: secondsLeft} }});
+    res.json({game: { id: room.game_id, participationId: room.id, nickname: room.nickname,status: room.status, players: playerListResult.rows,  round:{topic: round.topic, status: round.status, roundNumber: round.round_number, secondsLeft: secondsLeft, myVote: myVote ? myVote.voted_for_participation_id : null} }});
   }
   else{
     

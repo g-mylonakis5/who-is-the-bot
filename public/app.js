@@ -124,7 +124,30 @@ function showRoom(game) {
           button.type = "button";
           button.className = "vote-option"
           button.textContent = player.nickname
+          if(game.round.myVote != null){
+            button.disabled = true;
+          }
+          if(game.round.myVote === player.id){
+            button.classList.add("selected");
+          }
           const li = document.createElement("li");
+          button.addEventListener("click", async() =>{
+            const response = await fetch("/api/votes", {
+              headers: {
+                "Content-Type": "application/json",
+              },
+              method: "POST",
+              body: JSON.stringify({votedForId: player.id}),
+            });
+          const output = await response.json();
+          if(response.ok){
+            await loadRoom();
+          }
+          else{
+            console.log(output.error);
+          }
+
+          })
           li.append(button);
           voteListEl.append(li);
         })
@@ -193,7 +216,7 @@ composerEl.addEventListener("submit", async (event) => {
 
   }
   else{
-    console.log("Error");
+    console.log(output.error);
   }
   inputEl.value = "";
   
